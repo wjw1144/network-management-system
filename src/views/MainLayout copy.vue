@@ -1,0 +1,158 @@
+<!-- src/views/MainLayout.vue -->
+<template>
+  <PanelGroup direction="vertical" style="height: 100vh">
+    <Panel :defaultSize="70" :minSize="10">
+      <div class="top-section">
+        <el-tabs v-model="activeTab" class="top-tabs">
+          <el-tab-pane label="主机" name="hosts">
+            <CreateHost v-if="activeTab === 'hosts'" :key="groupidKey" />
+          </el-tab-pane>
+          <el-tab-pane label="参数配置" name="files">
+            <FileViewer v-if="activeTab === 'files'" :key="groupidKey" />
+          </el-tab-pane>
+          <el-tab-pane label="启停控制" name="startstop">
+            <StartStopControl
+              v-if="activeTab === 'startstop'"
+              :groupid="groupidKey"
+              @log="addOperationLog"
+            />
+          </el-tab-pane>
+          <el-tab-pane label="用户管理" name="usermgr">
+            <UserManagerPanel
+              v-show="activeTab === 'usermgr'"
+              :groupid="groupidKey"
+            />
+          </el-tab-pane>
+          <el-tab-pane label="其他" name="others" />
+        </el-tabs>
+        <div class="content-area"></div>
+      </div>
+    </Panel>
+
+    <PanelResizeHandle class="resize-handle" />
+
+    <Panel :defaultSize="30" :minSize="15">
+      <div class="log-panel">
+        <el-tabs
+          v-model="activeLogTab"
+          class="bottom-logs"
+          type="border-card"
+          style="height: 100%; overflow-y: auto"
+        >
+          <el-tab-pane label="系统日志" name="system" style="height: 100%">
+            <UnifiedLogPanel type="system" />
+          </el-tab-pane>
+          <el-tab-pane label="监控日志" name="monitor" style="height: 100%">
+            <RemoteLogTabs ref="remoteLogTabsRef" :groupid="groupidKey" />
+          </el-tab-pane>
+          <el-tab-pane label="操作日志" name="operation" style="height: 100%">
+            <UnifiedLogPanel :logs="operationLogs" />
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </Panel>
+  </PanelGroup>
+</template>
+
+<script setup>
+import { ref, computed } from "vue";
+import { useRoute } from "vue-router";
+import { PanelGroup, Panel, PanelResizeHandle } from "vue-resizable-panels";
+
+import CreateHost from "./CreateHost.vue";
+import FileViewer from "./FileViewer.vue";
+import RemoteLogTabs from "./RemoteLogTabs.vue";
+import UnifiedLogPanel from "./UnifiedLogPanel.vue";
+import StartStopControl from "./StartStopControl.vue";
+import UserManagerPanel from "./UserManagerPanel.vue";
+
+const route = useRoute();
+const activeTab = ref("hosts");
+const activeLogTab = ref("system");
+const groupidKey = computed(() => route.query.groupid || "default");
+
+const operationLogs = ref([]);
+function addOperationLog(msg) {
+  const timestamp = new Date().toLocaleTimeString();
+  operationLogs.value.push(`[${timestamp}] ${msg}`);
+}
+</script>
+
+<style scoped>
+* {
+  box-sizing: border-box;
+}
+
+.top-section {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(135deg, #ffffff, #f5f7fa);
+  padding: 16px;
+  border-bottom: 1px solid #dcdfe6;
+  border-radius: 8px 8px 0 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.top-tabs .el-tabs__item {
+  transition: background-color 0.3s, color 0.3s;
+  color: #333;
+}
+.top-tabs .el-tabs__item.is-active {
+  color: #fff;
+  background-color: #409eff;
+}
+.top-tabs .el-tabs__item:hover {
+  color: #fff;
+  background-color: #66b1ff;
+}
+
+.content-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.resize-handle {
+  height: 6px;
+  background-color: #888;
+  cursor: row-resize;
+  transition: background-color 0.3s, box-shadow 0.3s;
+}
+.resize-handle:hover {
+  background-color: #409eff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.resize-handle:active {
+  background-color: #66b1ff;
+}
+
+.log-panel {
+  background-color: #fff;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bottom-logs {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.bottom-logs .el-tabs__item {
+  transition: background-color 0.3s, color 0.3s;
+  color: #333;
+}
+.bottom-logs .el-tabs__item.is-active {
+  color: #fff;
+  background-color: #409eff;
+}
+.bottom-logs .el-tabs__item:hover {
+  color: #fff;
+  background-color: #66b1ff;
+}
+</style>
